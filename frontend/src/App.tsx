@@ -1,5 +1,7 @@
 // 주소 → 화면 연결.
 //   /            시작 화면
+//   /signup      사장님 회원가입
+//   /login       사장님 로그인
 //   /onboard     사업장 등록 (사장님 첫 가입)
 //   /staff-login 직원 본인 확인
 //   /app/*       사장님 화면 (사장님만)
@@ -9,6 +11,8 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AttendancePage } from "./attendance/AttendancePage";
 import { AuthProvider, useAuth } from "./auth/AuthContext";
 import { OnboardPage } from "./auth/OnboardPage";
+import { OwnerLoginPage } from "./auth/OwnerLoginPage";
+import { SignupPage } from "./auth/SignupPage";
 import { StaffLoginPage } from "./auth/StaffLoginPage";
 import type { Session } from "./auth/types";
 import { SettingsPage } from "./business/SettingsPage";
@@ -48,6 +52,8 @@ export default function App() {
         <ToastProvider>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/signup" element={<SignupPage />} />
+            <Route path="/login" element={<OwnerLoginPage />} />
             <Route path="/onboard" element={<RequireRole role="OWNER"><OnboardPage /></RequireRole>} />
             <Route path="/staff-login" element={<StaffLoginPage />} />
             <Route path="/app" element={<RequireRole role="OWNER"><OwnerLayout /></RequireRole>}>

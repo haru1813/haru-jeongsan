@@ -121,7 +121,6 @@ button.danger { color: var(--danger); }
 button.link { border: 0; background: none; padding: 4px 6px; }
 button.big { padding: 14px; font-size: 16px; font-weight: 600; border-radius: 12px; }
 button.big:disabled { background: #eef0f5; border-color: #eef0f5; color: var(--muted); cursor: default; }
-button.kakao { background: #fee500; border-color: #fee500; color: #191919; font-weight: 600; padding: 14px; font-size: 16px; border-radius: 12px; }
 button.ghost { background: none; border-color: transparent; color: var(--muted); }
 button.ghost:hover { color: var(--primary); }
 select, input { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: #fff; }

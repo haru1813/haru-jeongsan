@@ -5,7 +5,8 @@ import type { Session } from "./types";
 
 type AuthValue = {
   session: Session | null;
-  kakaoLogin: () => Promise<{ needsOnboarding: boolean }>;
+  ownerLogin: (loginId: string, password: string) => Promise<void>;
+  ownerSignup: (input: authApi.SignupInput) => Promise<void>;
   verifyStaffCode: (code: string) => Promise<void>;
   logout: () => void;
 };
@@ -17,11 +18,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const value: AuthValue = {
     session,
-    kakaoLogin: async () => {
-      const result = await authApi.kakaoLogin();
-      setSession(result.session);
-      return { needsOnboarding: result.needsOnboarding };
-    },
+    ownerLogin: async (loginId, password) => setSession(await authApi.ownerLogin(loginId, password)),
+    ownerSignup: async (input) => setSession(await authApi.ownerSignup(input)),
     verifyStaffCode: async (code) => setSession(await authApi.verifyStaffCode(code)),
     logout: () => {
       authApi.logout();

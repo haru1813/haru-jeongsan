@@ -6,14 +6,18 @@ import type { AttendanceRecord } from "../attendance/types";
 import type { Business } from "../business/types";
 import type { Employee } from "../employee/types";
 
+/** 가짜 서버라 비밀번호를 그대로 둔다 — 진짜 서버(스프링)는 BCrypt 해시만 저장한다 */
+export type OwnerAccount = { loginId: string; password: string; name: string; phone: string };
+
 type Db = {
+  owners: OwnerAccount[];
   business: Business | null;              // null = 아직 사업장 등록 전
   employees: Employee[];
   attendance: AttendanceRecord[];
   payslipsSent: Record<string, string[]>; // "2026-11" → 발송한 직원 ID 목록
 };
 
-const STORAGE_KEY = "harujeongsan-db-v1";
+const STORAGE_KEY = "harujeongsan-db-v2"; // v2: 사장님 계정(owners) 추가
 
 export const uid = () => Math.random().toString(36).slice(2, 9);
 
@@ -39,7 +43,7 @@ function seed(): Db {
     }
   }
 
-  return { business: null, employees, attendance, payslipsSent: {} };
+  return { owners: [], business: null, employees, attendance, payslipsSent: {} };
 }
 
 function load(): Db | null {
@@ -63,9 +67,10 @@ export function commit() {
 }
 
 export function resetDb() {
-  const registered = db.business;
+  const { owners, business } = db;
   db = seed();
-  db.business = registered; // 사업장 정보는 남기고 데모 데이터만 되돌린다
+  db.owners = owners;     // 계정과
+  db.business = business; // 사업장 정보는 남기고 데모 데이터만 되돌린다
   commit();
 }
 
