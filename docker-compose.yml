@@ -1,0 +1,61 @@
+# 하루정산 전체 실행
+#   포트: 55xx 묶음 (맥미니 규칙 — vocab 52xx · haruverse 53xx · pg 54xx 다음)
+#     5500 사장님·직원 화면(React) / 5501 관리자(Vue) / 5502 스프링 / 5503 DB(이 PC에서만)
+#   실행 전 .env 파일 필요 — .env.example 을 복사해서 비밀번호를 직접 넣는다
+#   실행: docker compose up -d --build
+
+services:
+  db:
+    image: mariadb:11
+    container_name: harujeongsan-db
+    environment:
+      MARIADB_DATABASE: harujeongsan
+      MARIADB_USER: haru
+      MARIADB_PASSWORD: ${DB_PASSWORD:?.env 에 DB_PASSWORD 를 넣으세요}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?.env 에 DB_ROOT_PASSWORD 를 넣으세요}
+      TZ: Asia/Seoul
+    ports:
+      - "127.0.0.1:5503:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    container_name: harujeongsan-backend
+    environment:
+      DB_URL: jdbc:mariadb://db:3306/harujeongsan
+      DB_USERNAME: haru
+      DB_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Seoul
+    ports:
+      - "5502:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: harujeongsan-frontend
+    ports:
+      - "5500:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  admin:
+    build: ./admin
+    container_name: harujeongsan-admin
+    ports:
+      - "5501:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  db-data:
