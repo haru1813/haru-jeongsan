@@ -1,22 +1,18 @@
-import { commit, db, delay, respond } from './mockDb'
+import { http } from './http'
+import type { MinWage } from './types'
 
+// ★mock → 스프링으로 바뀐 첫 API★ — 함수 이름·모양이 그대로라 MinWageView.vue 는 한 줄도 안 고쳤다
 export const minWageApi = {
-  /** 최근 연도가 위로 */
-  async list() {
-    await delay()
-    const list = [...db.minWages].sort((a, b) => b.year - a.year)
-    return respond(list)
+  /** 최근 연도가 위로 (정렬은 서버가 한다) */
+  list() {
+    return http<MinWage[]>('/api/admin/min-wages')
   },
 
-  /** 있는 연도면 고치고, 없는 연도면 추가한다 */
-  async save(year: number, hourlyWage: number) {
-    await delay()
-    if (!Number.isInteger(year) || year < 2000 || year > 2100) throw new Error('연도를 확인하세요')
-    if (!Number.isInteger(hourlyWage) || hourlyWage <= 0) throw new Error('시급을 확인하세요')
-
-    const found = db.minWages.find((w) => w.year === year)
-    if (found) found.hourlyWage = hourlyWage
-    else db.minWages.push({ year, hourlyWage })
-    commit()
+  /** 있는 연도면 고치고, 없는 연도면 추가한다 (검증도 서버가 한다) */
+  save(year: number, hourlyWage: number) {
+    return http<MinWage>(`/api/admin/min-wages/${year}`, {
+      method: 'PUT',
+      body: JSON.stringify({ hourlyWage }),
+    })
   },
 }
