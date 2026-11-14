@@ -1,6 +1,7 @@
 package com.harujeongsan.global.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -33,9 +34,24 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(new ErrorResponse("입력 형식을 확인하세요"));
     }
 
+    /**
+     * UNIQUE 제약 위반 — 서비스에서 "이미 있나" 를 먼저 검사하지만,
+     * 두 요청이 거의 동시에 오면 둘 다 검사를 통과할 수 있다. 마지막 방어선은 DB 제약이다.
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ErrorResponse> conflict(DataIntegrityViolationException e) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(new ErrorResponse("이미 처리됐거나 중복된 요청입니다"));
+    }
+
     /** 예상 못 한 오류 — 자세한 내용은 로그에만, 화면엔 뭉뚱그려서 */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> unknown(Exception e) {
+        // 스프링 MVC 표준 예외(없는 주소 404, 안 되는 메서드 405, 빠진 파라미터 400 ...)는 상태 코드를 그대로.
+        // ※ 스프링의 ErrorResponse 는 예외 클래스가 아니라 "인터페이스" 라 @ExceptionHandler 에 못 넣는다 → instanceof
+        if (e instanceof org.springframework.web.ErrorResponse spring) {
+            int status = spring.getStatusCode().value();
+            return ResponseEntity.status(status).body(new ErrorResponse("요청을 처리할 수 없습니다 (" + status + ")"));
+        }
         log.error("처리 못 한 예외", e);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(new ErrorResponse("서버 오류가 발생했습니다"));

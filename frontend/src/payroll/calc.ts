@@ -26,7 +26,7 @@ export function dayMinutes(record: AttendanceRecord) {
   if (!record.clockOut) return { worked: 0, overtime: 0, night: 0 };
   const start = toMinutes(record.clockIn);
   let end = toMinutes(record.clockOut);
-  if (end <= start) end += 24 * 60; // 자정 넘김
+  if (end < start) end += 24 * 60; // 자정 넘김 (같은 분이면 0분 — <= 로 두면 24시간이 된다)
 
   const worked = Math.max(0, end - start - record.breakMinutes);
   const overtime = Math.max(0, worked - 8 * 60);

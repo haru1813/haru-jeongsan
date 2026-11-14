@@ -34,15 +34,20 @@ owner 1 ── N business 1 ── N employee 1 ── N attendance
 min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번호, 독립)
 </pre>
 
-<h2>1. owner — 사장님 계정</h2>
+<h2>1. owner — 사장님 계정 (아이디·비밀번호)</h2>
 <table>
 <tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
 <tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
-<tr><td>kakao_id</td><td>VARCHAR(50)</td><td>N</td><td>UNIQUE</td><td>카카오 로그인 회원번호</td><td></td></tr>
-<tr><td>name</td><td>VARCHAR(50)</td><td>Y</td><td></td><td>카카오 닉네임</td><td>관리자 AdminBusiness.ownerName</td></tr>
-<tr><td>phone</td><td>VARCHAR(20)</td><td>Y</td><td></td><td>승인 전 확인 통화용</td><td>관리자 AdminBusiness.ownerPhone</td></tr>
+<tr><td>login_id</td><td>VARCHAR(20)</td><td>N</td><td>UNIQUE</td><td>영문·숫자·밑줄 4~20자, 소문자로 저장</td><td></td></tr>
+<tr><td>password_hash</td><td>VARCHAR(100)</td><td>N</td><td></td><td>BCrypt 해시 (영문+숫자 8자 이상)</td><td></td></tr>
+<tr><td>name</td><td>VARCHAR(50)</td><td>N</td><td></td><td>사장님 이름</td><td>관리자 AdminBusiness.ownerName</td></tr>
+<tr><td>phone</td><td>VARCHAR(20)</td><td>N</td><td></td><td>숫자만 — 승인 전 확인 통화용</td><td>관리자 AdminBusiness.ownerPhone</td></tr>
+<tr><td>failed_count</td><td>TINYINT</td><td>N</td><td></td><td>연속 실패 횟수 — 5회면 30분 잠금</td><td></td></tr>
+<tr><td>locked_until</td><td>DATETIME</td><td>Y</td><td></td><td>잠금 해제 시각</td><td></td></tr>
+<tr><td>last_login_at</td><td>DATETIME</td><td>Y</td><td></td><td>마지막 로그인</td><td></td></tr>
 <tr><td>created_at</td><td>DATETIME</td><td>N</td><td></td><td>가입 시각</td><td></td></tr>
 </table>
+<p>SNS(카카오) 로그인은 지금은 다루지 않는다. 잠금 칸 3개는 admin_user 와 같다 — 자바에서는 <code>LoginAttempts</code>(@Embeddable) 하나로 같이 쓴다.</p>
 
 <h2>2. business — 사업장</h2>
 <table>
@@ -142,6 +147,9 @@ min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번
 <tr><td>code_hash</td><td>CHAR(64)</td><td>N</td><td></td><td>인증번호 해시 (원문 저장 안 함)</td><td></td></tr>
 <tr><td>expires_at</td><td>DATETIME</td><td>N</td><td></td><td>보통 3분</td><td></td></tr>
 <tr><td>used</td><td>BOOLEAN</td><td>N</td><td></td><td>한 번 쓰면 끝</td><td></td></tr>
+
+<tr><td>attempts</td><td>TINYINT</td><td>N</td><td></td><td>틀린 횟수 — 5번이면 그 번호 폐기 (6자리 무차별 대입 방지)</td><td></td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>N</td><td>INDEX(phone, created_at)</td><td>발송 시각 — 번호당 1시간 5회 제한 (문자 요금 폭탄 방지)</td><td></td></tr>
 </table>
 
 <h2>9. admin_user — 운영자 계정 (관리자 페이지)</h2>
@@ -155,7 +163,19 @@ min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번
 <tr><td>locked_until</td><td>DATETIME</td><td>Y</td><td></td><td>잠금 해제 시각</td><td></td></tr>
 <tr><td>last_login_at</td><td>DATETIME</td><td>Y</td><td></td><td>마지막 로그인</td><td></td></tr>
 </table>
-<p>사장님(<code>owner</code>)과 테이블을 나눈다 — 카카오 로그인 사장님이 실수로 관리자 권한을 갖는 일을 구조로 막는다.</p>
+<p>사장님(<code>owner</code>)과 테이블을 나눈다 — 사장님 계정이 실수로 관리자 권한을 갖는 일을 구조로 막는다.</p>
+
+<h2>10. refresh_token — 로그인 유지 (운영자·사장님·직원 공통)</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
+<tr><td>role</td><td>VARCHAR(10)</td><td>N</td><td>INDEX(role, subject_id)</td><td>ADMIN / OWNER / STAFF</td><td></td></tr>
+<tr><td>subject_id</td><td>BIGINT</td><td>N</td><td></td><td>role 에 따라 admin_user.id / owner.id / employee.id (FK 없음)</td><td></td></tr>
+<tr><td>token_hash</td><td>CHAR(64)</td><td>N</td><td>UNIQUE</td><td>SHA-256 — 원문은 httpOnly 쿠키에만</td><td></td></tr>
+<tr><td>expires_at</td><td>DATETIME</td><td>N</td><td></td><td>14일</td><td></td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>N</td><td></td><td></td><td></td></tr>
+</table>
+<p>refresh 할 때마다 쓴 줄을 지우고 새 줄을 만든다(회전). 로그아웃 = 그 줄 삭제. access token(JWT, 15분)은 테이블이 없다.</p>
 
 <h2>테이블이 아닌 것 (계산)</h2>
 <table>

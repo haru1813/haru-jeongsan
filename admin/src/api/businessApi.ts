@@ -1,46 +1,25 @@
-import { commit, db, delay, nowText, respond } from './mockDb'
+import { http } from './http'
+import type { AdminBusiness } from './types'
 
-function find(id: number) {
-  const business = db.businesses.find((b) => b.id === id)
-  if (!business) throw new Error('없는 사업장입니다')
-  return business
-}
-
-/** 승인 · 반려는 대기 중인 신청에만 할 수 있다 (두 번 누르거나, 다른 운영자가 먼저 처리한 경우를 막는다) */
-function findPending(id: number) {
-  const business = find(id)
-  if (business.status !== 'PENDING') throw new Error('이미 처리된 신청입니다')
-  return business
-}
-
+// 승인 · 반려 규칙(대기 중일 때만, 반려 사유 필수)은 이제 스프링이 판단한다
 export const businessApi = {
-  /** 승인 대기 — 오래 기다린 순서대로 */
-  async listPending() {
-    await delay()
-    const pending = db.businesses.filter((b) => b.status === 'PENDING')
-    pending.sort((a, b) => a.appliedAt.localeCompare(b.appliedAt))
-    return respond(pending)
+  /** 승인 대기 — 오래 기다린 순서대로 (정렬은 서버가) */
+  listPending() {
+    return http<AdminBusiness[]>('/api/admin/businesses?status=PENDING')
   },
 
-  async listAll() {
-    await delay()
-    return respond(db.businesses)
+  listAll() {
+    return http<AdminBusiness[]>('/api/admin/businesses')
   },
 
-  async approve(id: number) {
-    await delay()
-    const business = findPending(id)
-    business.status = 'APPROVED'
-    business.approvedAt = nowText()
-    commit()
+  approve(id: number) {
+    return http<void>(`/api/admin/businesses/${id}/approve`, { method: 'POST' })
   },
 
-  async reject(id: number, reason: string) {
-    await delay()
-    if (!reason.trim()) throw new Error('반려 사유를 입력하세요')
-    const business = findPending(id)
-    business.status = 'REJECTED'
-    business.rejectReason = reason.trim()
-    commit()
+  reject(id: number, reason: string) {
+    return http<void>(`/api/admin/businesses/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason }),
+    })
   },
 }

@@ -17,8 +17,8 @@ watch(
   { immediate: true },
 )
 
-function logout() {
-  auth.logout()
+async function logout() {
+  await auth.logout()
   router.replace('/login')
 }
 </script>

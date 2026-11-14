@@ -22,6 +22,11 @@ public class MinWageService {
                 .toList();
     }
 
+    /** 그해 최저시급 — 운영자가 아직 안 넣었으면 null */
+    public Integer hourlyWageOf(int year) {
+        return minWageRepository.findById(year).map(MinWage::getHourlyWage).orElse(null);
+    }
+
     /** 있는 연도면 고치고, 없는 연도면 추가한다 */
     @Transactional
     public MinWageResponse save(int year, int hourlyWage) {

@@ -1,6 +1,5 @@
 package com.harujeongsan.global.security;
 
-import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -35,15 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (header != null && header.startsWith(PREFIX)) {
             try {
-                Claims claims = jwtProvider.parse(header.substring(PREFIX.length()));
-                String role = claims.get("role", String.class);
+                LoginUser user = jwtProvider.parse(header.substring(PREFIX.length()));
                 var authentication = new UsernamePasswordAuthenticationToken(
-                        claims.getSubject(),                                   // principal = loginId
-                        null,                                                  // 비밀번호는 이제 필요 없다
-                        List.of(new SimpleGrantedAuthority("ROLE_" + role)));  // hasRole("ADMIN") 이 보는 값
+                        user,                                                          // @AuthenticationPrincipal 로 꺼낼 값
+                        null,                                                          // 비밀번호는 이제 필요 없다
+                        List.of(new SimpleGrantedAuthority("ROLE_" + user.role())));   // hasRole("OWNER") 가 보는 값
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (JwtException | IllegalArgumentException e) {
-                // 만료·위조 토큰 → 로그인 안 한 상태 그대로 둔다 (결국 401)
+                // 만료·위조 토큰 → 로그인 안 한 상태 그대로 둔다 (결국 401 → 화면이 refresh 를 시도한다)
             }
         }
         chain.doFilter(request, response);

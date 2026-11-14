@@ -20,8 +20,12 @@ export const authApi = {
     return tokenStore.token() ? tokenStore.session() : null
   },
 
-  /** JWT 는 서버가 기억하지 않는다 → 로그아웃 = 브라우저에서 토큰을 버리는 것 */
-  logout() {
-    tokenStore.clear()
+  /** 서버의 refresh token 을 지우고(쿠키도 삭제) 브라우저의 access token 도 버린다 */
+  async logout() {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' })
+    } finally {
+      tokenStore.clear()
+    }
   },
 }

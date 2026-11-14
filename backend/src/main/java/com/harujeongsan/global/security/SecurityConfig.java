@@ -27,7 +27,8 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                // 세션·쿠키를 안 쓰고 매 요청 헤더의 토큰으로 판단한다 → CSRF 공격 대상이 아니다
+                // access token 은 헤더로 보낸다 → 브라우저가 자동으로 붙이지 않으니 CSRF 대상이 아니다.
+                // refresh 쿠키는 SameSite=Strict + /api/auth 경로 한정이라 다른 사이트에서 못 보낸다.
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .formLogin(AbstractHttpConfigurer::disable)   // 스프링 기본 로그인 화면 끄기
@@ -35,10 +36,13 @@ public class SecurityConfig {
 
                 // ★인가 규칙★ — 위에서부터 처음 맞는 규칙 하나만 적용된다. 그래서 좁은 규칙을 위에 쓴다
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/**").permitAll()                              // 로그인·refresh·로그아웃
                         .requestMatchers(HttpMethod.POST, "/api/admin/auth/login").permitAll()
-                        .requestMatchers("/api/admin/**").hasRole(JwtProvider.ROLE_ADMIN)
+                        .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
+                        .requestMatchers("/api/owner/**").hasRole(Role.OWNER.name())
+                        .requestMatchers("/api/staff/**").hasRole(Role.STAFF.name())
                         .requestMatchers("/error").permitAll()
-                        .anyRequest().authenticated())
+                        .anyRequest().denyAll())                                                  // 목록에 없는 주소는 전부 거절
 
                 // 실패 응답도 우리 모양 { message } 으로
                 .exceptionHandling(e -> e
