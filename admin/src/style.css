@@ -1,0 +1,20 @@
+body { margin: 0; font-family: sans-serif; }
+
+.layout { display: flex; min-height: 100vh; }
+nav { width: 180px; padding: 16px; background: #2b2f3a; display: flex; flex-direction: column; gap: 8px; }
+nav h1 { font-size: 16px; color: #fff; margin: 0 0 12px; }
+nav a { color: #ccc; text-decoration: none; padding: 6px 8px; border-radius: 4px; }
+nav a.router-link-active { background: #444b5c; color: #fff; }
+main { flex: 1; padding: 16px 24px; }
+
+table { border-collapse: collapse; margin-top: 12px; }
+th, td { border: 1px solid #ccc; padding: 6px 10px; text-align: left; }
+th { background: #f3f3f3; }
+
+.badge { background: #e5484d; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+.error { color: #e5484d; }
+
+.me { margin-top: auto; color: #ccc; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.login { max-width: 280px; margin: 120px auto; }
+.login form { display: flex; flex-direction: column; gap: 8px; }
+.login input, .login button { padding: 8px; }

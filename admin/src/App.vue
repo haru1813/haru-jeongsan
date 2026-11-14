@@ -1,85 +1,48 @@
 <script setup lang="ts">
-import { RouterLink, RouterView } from 'vue-router'
-import HelloWorld from './components/HelloWorld.vue'
+import { watch } from 'vue'
+import { RouterLink, RouterView, useRouter } from 'vue-router'
+import { useApprovalStore } from '@/stores/approval'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const approval = useApprovalStore()
+const router = useRouter()
+
+// 로그인한 순간(그리고 새로고침 직후 이미 로그인돼 있으면) 대기 건수를 가져온다
+watch(
+  () => auth.session,
+  (session) => {
+    if (session) approval.refresh()
+  },
+  { immediate: true },
+)
+
+function logout() {
+  auth.logout()
+  router.replace('/login')
+}
 </script>
 
 <template>
-  <header>
-    <img alt="Vue logo" class="logo" src="@/assets/logo.svg" width="125" height="125" />
+  <!-- 로그인 화면은 메뉴 없이 -->
+  <RouterView v-if="!auth.session" />
 
-    <div class="wrapper">
-      <HelloWorld msg="You did it!" />
-
-      <nav>
-        <RouterLink to="/">Home</RouterLink>
-        <RouterLink to="/about">About</RouterLink>
-      </nav>
-    </div>
-  </header>
-
-  <RouterView />
+  <div v-else class="layout">
+    <nav>
+      <h1>하루정산 관리자</h1>
+      <RouterLink to="/approvals">
+        가입 승인
+        <span v-if="approval.pendingCount" class="badge">{{ approval.pendingCount }}</span>
+      </RouterLink>
+      <RouterLink to="/businesses">고객사</RouterLink>
+      <RouterLink to="/min-wage">최저시급</RouterLink>
+      <div class="me">
+        {{ auth.session.name }}
+        <button @click="logout">로그아웃</button>
+      </div>
+    </nav>
+    <main>
+      <RouterView />
+    </main>
+  </div>
 </template>
-
-<style scoped>
-header {
-  line-height: 1.5;
-  max-height: 100vh;
-}
-
-.logo {
-  display: block;
-  margin: 0 auto 2rem;
-}
-
-nav {
-  width: 100%;
-  font-size: 12px;
-  text-align: center;
-  margin-top: 2rem;
-}
-
-nav a.router-link-exact-active {
-  color: var(--color-text);
-}
-
-nav a.router-link-exact-active:hover {
-  background-color: transparent;
-}
-
-nav a {
-  display: inline-block;
-  padding: 0 1rem;
-  border-left: 1px solid var(--color-border);
-}
-
-nav a:first-of-type {
-  border: 0;
-}
-
-@media (min-width: 1024px) {
-  header {
-    display: flex;
-    place-items: center;
-    padding-right: calc(var(--section-gap) / 2);
-  }
-
-  .logo {
-    margin: 0 2rem 0 0;
-  }
-
-  header .wrapper {
-    display: flex;
-    place-items: flex-start;
-    flex-wrap: wrap;
-  }
-
-  nav {
-    text-align: left;
-    margin-left: -1rem;
-    font-size: 1rem;
-
-    padding: 1rem 0;
-    margin-top: 1rem;
-  }
-}
-</style>

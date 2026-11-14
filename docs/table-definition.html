@@ -39,7 +39,8 @@ min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번
 <tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
 <tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
 <tr><td>kakao_id</td><td>VARCHAR(50)</td><td>N</td><td>UNIQUE</td><td>카카오 로그인 회원번호</td><td></td></tr>
-<tr><td>name</td><td>VARCHAR(50)</td><td>Y</td><td></td><td>카카오 닉네임</td><td></td></tr>
+<tr><td>name</td><td>VARCHAR(50)</td><td>Y</td><td></td><td>카카오 닉네임</td><td>관리자 AdminBusiness.ownerName</td></tr>
+<tr><td>phone</td><td>VARCHAR(20)</td><td>Y</td><td></td><td>승인 전 확인 통화용</td><td>관리자 AdminBusiness.ownerPhone</td></tr>
 <tr><td>created_at</td><td>DATETIME</td><td>N</td><td></td><td>가입 시각</td><td></td></tr>
 </table>
 
@@ -51,7 +52,9 @@ min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번
 <tr><td>name</td><td>VARCHAR(100)</td><td>N</td><td></td><td>사업장 이름</td><td>Business.name</td></tr>
 <tr><td>size</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>UNDER_5</code> / <code>OVER_5</code> — 5인 이상부터 연장·야간 가산 50%</td><td>Business.size</td></tr>
 <tr><td>payday</td><td>TINYINT</td><td>N</td><td></td><td>매월 임금 지급일 (1~31)</td><td>Business.payday</td></tr>
-<tr><td>approval_status</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>PENDING</code> / <code>APPROVED</code> — 초기엔 운영자 수동 승인</td><td></td></tr>
+<tr><td>approval_status</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>PENDING</code> / <code>APPROVED</code> / <code>REJECTED</code> — 초기엔 운영자 수동 승인</td><td>관리자 AdminBusiness.status</td></tr>
+<tr><td>approved_at</td><td>DATETIME</td><td>Y</td><td></td><td>승인 시각</td><td>관리자 AdminBusiness.approvedAt</td></tr>
+<tr><td>reject_reason</td><td>VARCHAR(200)</td><td>Y</td><td></td><td>반려 사유 (반려 시 필수)</td><td>관리자 AdminBusiness.rejectReason</td></tr>
 <tr><td>created_at</td><td>DATETIME</td><td>N</td><td></td><td></td><td></td></tr>
 </table>
 
@@ -140,6 +143,19 @@ min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번
 <tr><td>expires_at</td><td>DATETIME</td><td>N</td><td></td><td>보통 3분</td><td></td></tr>
 <tr><td>used</td><td>BOOLEAN</td><td>N</td><td></td><td>한 번 쓰면 끝</td><td></td></tr>
 </table>
+
+<h2>9. admin_user — 운영자 계정 (관리자 페이지)</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
+<tr><td>login_id</td><td>VARCHAR(50)</td><td>N</td><td>UNIQUE</td><td>로그인 아이디</td><td>AdminSession.loginId</td></tr>
+<tr><td>password_hash</td><td>VARCHAR(100)</td><td>N</td><td></td><td>BCrypt 해시 (원문 저장 안 함)</td><td></td></tr>
+<tr><td>name</td><td>VARCHAR(50)</td><td>N</td><td></td><td>표시 이름</td><td>AdminSession.name</td></tr>
+<tr><td>failed_count</td><td>TINYINT</td><td>N</td><td></td><td>연속 실패 횟수 — 5회면 잠금</td><td></td></tr>
+<tr><td>locked_until</td><td>DATETIME</td><td>Y</td><td></td><td>잠금 해제 시각</td><td></td></tr>
+<tr><td>last_login_at</td><td>DATETIME</td><td>Y</td><td></td><td>마지막 로그인</td><td></td></tr>
+</table>
+<p>사장님(<code>owner</code>)과 테이블을 나눈다 — 카카오 로그인 사장님이 실수로 관리자 권한을 갖는 일을 구조로 막는다.</p>
 
 <h2>테이블이 아닌 것 (계산)</h2>
 <table>
