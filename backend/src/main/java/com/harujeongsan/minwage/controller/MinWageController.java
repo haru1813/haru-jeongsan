@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-// TODO 운영자 로그인이 스프링에 붙으면 /api/admin/** 전체를 인터셉터로 막는다 — 지금은 누구나 호출 가능
+// /api/admin/** 이라 운영자 토큰이 있어야만 들어온다 (SecurityConfig)
 @RestController
 @RequestMapping("/api/admin/min-wages")
 @RequiredArgsConstructor

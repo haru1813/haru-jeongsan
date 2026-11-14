@@ -31,6 +31,9 @@ services:
       DB_URL: jdbc:mariadb://db:3306/harujeongsan
       DB_USERNAME: haru
       DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?.env 에 JWT_SECRET 을 넣으세요}
+      ADMIN_LOGIN_ID: ${ADMIN_LOGIN_ID:-}
+      ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
       TZ: Asia/Seoul
     ports:
       - "5502:8080"
