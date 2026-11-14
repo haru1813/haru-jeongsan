@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루정산 테이블 정의서</title>
+<style>
+  body { font-family: sans-serif; max-width: 1100px; margin: 0 auto; padding: 16px; line-height: 1.5; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0 24px; font-size: 14px; }
+  th, td { border: 1px solid #999; padding: 4px 8px; text-align: left; vertical-align: top; }
+  th { background: #eee; }
+  code { background: #f3f3f3; padding: 0 3px; }
+</style>
+</head>
+<body>
+
+<h1>하루정산 테이블 정의서</h1>
+<p>작성일 2026-11-14 · DB: MariaDB · 기준: <code>frontend/src/*/types.ts</code>, <code>mock/mockDb.ts</code></p>
+
+<h2>공통 규칙</h2>
+<ul>
+  <li><b>모든 업무 테이블에 <code>business_id</code></b> — 조회는 항상 로그인한 사장님의 사업장 ID 조건을 붙인다 (다른 사업장 데이터 차단).</li>
+  <li><b>직원 화면 API는 직원 ID를 요청에서 받지 않는다</b> — 세션(토큰)의 <code>employee_id</code>만 쓴다 (IDOR 방지).</li>
+  <li>이름: DB는 <code>snake_case</code>, 자바·화면은 <code>camelCase</code> (예: <code>pay_type</code> ↔ <code>payType</code>).</li>
+  <li>금액은 원 단위 정수 <code>INT</code>. 날짜 <code>DATE</code>, 시각 <code>TIME</code>, 기록 시점 <code>DATETIME</code>.</li>
+  <li>대시보드·할 일·급여 계산 결과는 <b>테이블이 아니라 계산</b>으로 만든다. 단, 직원에게 보낸 명세서는 그 시점 금액을 <code>payslip</code>에 저장한다 (교부 증빙).</li>
+</ul>
+
+<h2>관계</h2>
+<pre>
+owner 1 ── N business 1 ── N employee 1 ── N attendance
+                                       1 ── N payslip
+                                       1 ── N contract
+min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번호, 독립)
+</pre>
+
+<h2>1. owner — 사장님 계정</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
+<tr><td>kakao_id</td><td>VARCHAR(50)</td><td>N</td><td>UNIQUE</td><td>카카오 로그인 회원번호</td><td></td></tr>
+<tr><td>name</td><td>VARCHAR(50)</td><td>Y</td><td></td><td>카카오 닉네임</td><td></td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>N</td><td></td><td>가입 시각</td><td></td></tr>
+</table>
+
+<h2>2. business — 사업장</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
+<tr><td>owner_id</td><td>BIGINT</td><td>N</td><td>FK → owner.id</td><td></td><td></td></tr>
+<tr><td>name</td><td>VARCHAR(100)</td><td>N</td><td></td><td>사업장 이름</td><td>Business.name</td></tr>
+<tr><td>size</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>UNDER_5</code> / <code>OVER_5</code> — 5인 이상부터 연장·야간 가산 50%</td><td>Business.size</td></tr>
+<tr><td>payday</td><td>TINYINT</td><td>N</td><td></td><td>매월 임금 지급일 (1~31)</td><td>Business.payday</td></tr>
+<tr><td>approval_status</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>PENDING</code> / <code>APPROVED</code> — 초기엔 운영자 수동 승인</td><td></td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>N</td><td></td><td></td><td></td></tr>
+</table>
+
+<h2>3. min_wage — 연도별 최저시급</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>year</td><td>SMALLINT</td><td>N</td><td>PK</td><td>적용 연도</td><td></td></tr>
+<tr><td>hourly_wage</td><td>INT</td><td>N</td><td></td><td>최저시급</td><td>Business.minWage</td></tr>
+</table>
+
+<h2>4. employee — 직원</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td>Employee.id</td></tr>
+<tr><td>business_id</td><td>BIGINT</td><td>N</td><td>FK → business.id</td><td></td><td></td></tr>
+<tr><td>name</td><td>VARCHAR(50)</td><td>N</td><td></td><td></td><td>Employee.name</td></tr>
+<tr><td>phone</td><td>VARCHAR(20)</td><td>N</td><td>UNIQUE(business_id, phone)</td><td>직원 로그인 수단</td><td>Employee.phone</td></tr>
+<tr><td>pay_type</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>HOURLY</code> / <code>MONTHLY</code></td><td>Employee.payType</td></tr>
+<tr><td>wage</td><td>INT</td><td>N</td><td></td><td>시급제면 시급, 월급제면 월급</td><td>Employee.wage</td></tr>
+<tr><td>work_days</td><td>TINYINT</td><td>N</td><td></td><td>주 소정근로일</td><td>Employee.workDays</td></tr>
+<tr><td>work_hours</td><td>TINYINT</td><td>N</td><td></td><td>하루 소정근로시간</td><td>Employee.workHours</td></tr>
+<tr><td>joined_on</td><td>DATE</td><td>N</td><td></td><td>입사일</td><td>Employee.joinedOn</td></tr>
+<tr><td>insured</td><td>BOOLEAN</td><td>N</td><td></td><td>4대보험 가입 여부</td><td>Employee.insured</td></tr>
+<tr><td>created_at</td><td>DATETIME</td><td>N</td><td></td><td></td><td></td></tr>
+</table>
+<p><code>Employee.contractStatus</code>는 컬럼이 아니라 <code>contract</code> 테이블의 최신 행에서 계산한다 (없으면 <code>NONE</code>).</p>
+
+<h2>5. attendance — 출퇴근 기록</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td>AttendanceRecord.id</td></tr>
+<tr><td>business_id</td><td>BIGINT</td><td>N</td><td>FK → business.id</td><td></td><td></td></tr>
+<tr><td>employee_id</td><td>BIGINT</td><td>N</td><td>FK → employee.id, UNIQUE(employee_id, work_date)</td><td></td><td>AttendanceRecord.employeeId</td></tr>
+<tr><td>work_date</td><td>DATE</td><td>N</td><td></td><td>근무일</td><td>AttendanceRecord.date</td></tr>
+<tr><td>clock_in</td><td>TIME</td><td>N</td><td></td><td>출근</td><td>AttendanceRecord.clockIn</td></tr>
+<tr><td>clock_out</td><td>TIME</td><td>Y</td><td></td><td>퇴근, NULL = 근무 중</td><td>AttendanceRecord.clockOut</td></tr>
+<tr><td>break_minutes</td><td>SMALLINT</td><td>N</td><td></td><td>휴게시간(분)</td><td>AttendanceRecord.breakMinutes</td></tr>
+</table>
+
+<h2>6. payslip — 급여명세서 (발송 기록 + 금액 스냅샷)</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
+<tr><td>business_id</td><td>BIGINT</td><td>N</td><td>FK → business.id</td><td></td><td></td></tr>
+<tr><td>employee_id</td><td>BIGINT</td><td>N</td><td>FK → employee.id, UNIQUE(employee_id, pay_month)</td><td></td><td></td></tr>
+<tr><td>pay_month</td><td>CHAR(7)</td><td>N</td><td></td><td><code>2026-11</code></td><td></td></tr>
+<tr><td>worked_minutes</td><td>INT</td><td>N</td><td></td><td>근무시간(분)</td><td>Payroll.workedMinutes</td></tr>
+<tr><td>overtime_minutes</td><td>INT</td><td>N</td><td></td><td>연장(분)</td><td>Payroll.overtimeMinutes</td></tr>
+<tr><td>night_minutes</td><td>INT</td><td>N</td><td></td><td>야간(분)</td><td>Payroll.nightMinutes</td></tr>
+<tr><td>base_pay</td><td>INT</td><td>N</td><td></td><td>기본급</td><td>Payroll.basePay</td></tr>
+<tr><td>weekly_holiday_pay</td><td>INT</td><td>N</td><td></td><td>주휴수당</td><td>Payroll.weeklyHolidayPay</td></tr>
+<tr><td>extra_pay</td><td>INT</td><td>N</td><td></td><td>연장·야간 수당</td><td>Payroll.extraPay</td></tr>
+<tr><td>gross</td><td>INT</td><td>N</td><td></td><td>지급 합계</td><td>Payroll.gross</td></tr>
+<tr><td>pension</td><td>INT</td><td>N</td><td></td><td>국민연금</td><td>Payroll.pension</td></tr>
+<tr><td>health</td><td>INT</td><td>N</td><td></td><td>건강보험</td><td>Payroll.health</td></tr>
+<tr><td>long_term_care</td><td>INT</td><td>N</td><td></td><td>장기요양</td><td>Payroll.longTermCare</td></tr>
+<tr><td>employment</td><td>INT</td><td>N</td><td></td><td>고용보험</td><td>Payroll.employment</td></tr>
+<tr><td>income_tax</td><td>INT</td><td>N</td><td></td><td>소득세</td><td>Payroll.incomeTax</td></tr>
+<tr><td>local_tax</td><td>INT</td><td>N</td><td></td><td>지방소득세</td><td>Payroll.localTax</td></tr>
+<tr><td>deductions</td><td>INT</td><td>N</td><td></td><td>공제 합계</td><td>Payroll.deductions</td></tr>
+<tr><td>net</td><td>INT</td><td>N</td><td></td><td>실지급액</td><td>Payroll.net</td></tr>
+<tr><td>sent_at</td><td>DATETIME</td><td>N</td><td></td><td>발송 시각 (행이 있으면 발송함)</td><td>PayrollRow.sent</td></tr>
+<tr><td>viewed_at</td><td>DATETIME</td><td>Y</td><td></td><td>직원 첫 열람 시각 — 교부 증빙</td><td></td></tr>
+<tr><td>link_token</td><td>CHAR(64)</td><td>N</td><td>UNIQUE</td><td>알림톡 링크용 추측 불가 토큰</td><td></td></tr>
+<tr><td>link_expires_at</td><td>DATETIME</td><td>N</td><td></td><td>링크 만료</td><td></td></tr>
+</table>
+<p>화면의 <code>db.payslipsSent["2026-11"] = [직원ID…]</code>가 이 테이블로 바뀐다.</p>
+
+<h2>7. contract — 근로계약서</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
+<tr><td>business_id</td><td>BIGINT</td><td>N</td><td>FK → business.id</td><td></td><td></td></tr>
+<tr><td>employee_id</td><td>BIGINT</td><td>N</td><td>FK → employee.id</td><td></td><td></td></tr>
+<tr><td>status</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>SENT</code> / <code>SIGNED</code></td><td>Employee.contractStatus</td></tr>
+<tr><td>sent_at</td><td>DATETIME</td><td>N</td><td></td><td>서명 요청 시각</td><td></td></tr>
+<tr><td>signed_at</td><td>DATETIME</td><td>Y</td><td></td><td>서명 완료 시각</td><td></td></tr>
+</table>
+
+<h2>8. phone_verification — 직원 휴대폰 인증번호</h2>
+<table>
+<tr><th>컬럼</th><th>타입</th><th>NULL</th><th>키</th><th>설명</th><th>화면 필드</th></tr>
+<tr><td>id</td><td>BIGINT</td><td>N</td><td>PK, AUTO_INCREMENT</td><td></td><td></td></tr>
+<tr><td>phone</td><td>VARCHAR(20)</td><td>N</td><td>INDEX</td><td></td><td></td></tr>
+<tr><td>code_hash</td><td>CHAR(64)</td><td>N</td><td></td><td>인증번호 해시 (원문 저장 안 함)</td><td></td></tr>
+<tr><td>expires_at</td><td>DATETIME</td><td>N</td><td></td><td>보통 3분</td><td></td></tr>
+<tr><td>used</td><td>BOOLEAN</td><td>N</td><td></td><td>한 번 쓰면 끝</td><td></td></tr>
+</table>
+
+<h2>테이블이 아닌 것 (계산)</h2>
+<table>
+<tr><th>화면 타입</th><th>어디서 만드나</th></tr>
+<tr><td>Payroll (발송 전)</td><td>attendance + employee + business + min_wage → 급여 계산 서비스 (<code>payroll/calc.ts</code> 이식)</td></tr>
+<tr><td>Dashboard, Todo</td><td>employee·contract·payslip·attendance 상태를 보고 규칙으로 판단 (<code>dashboardApi.ts</code> 이식)</td></tr>
+<tr><td>Session</td><td>로그인 토큰 안의 값 (role, employeeId) — DB 테이블 아님</td></tr>
+</table>
+
+</body>
+</html>

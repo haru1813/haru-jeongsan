@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루정산 — 프로토타입</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!-- 시작 화면 -->
+<section class="screen" id="screen-landing" hidden>
+  <div class="landing">
+    <div class="landing-copy">
+      <div class="brand"><span class="logo">하</span><strong>하루정산</strong></div>
+      <h1>사장님이 법을 어기기 전에,<br>먼저 알려드려요</h1>
+      <p>근로계약서 · 출퇴근 · 임금명세서를 5분 만에.<br>최저임금, 4대보험, 서면 교부 의무까지 자동으로 챙겨요.</p>
+      <div class="landing-btns">
+        <button class="kakao" id="btnKakao">카카오로 시작하기</button>
+        <button class="ghost" id="btnStaffEntry">직원이신가요? 카톡으로 받은 링크로 들어가기</button>
+      </div>
+    </div>
+    <div class="landing-preview" aria-hidden="true">
+      <ul class="todo">
+        <li class="violation"><span class="lv violation">법 위반</span><div class="todo-body"><span>박서연: 시급 10,000원 — 최저임금 미달</span><small>최저임금법 제6조</small></div></li>
+        <li class="duty"><span class="lv duty">법적 의무</span><div class="todo-body"><span>김민지 근로계약서 미작성</span><small>근로기준법 제17조</small></div></li>
+        <li><span class="lv task">할 일</span><div class="todo-body"><span>11월 임금명세서 발송</span><small>근로기준법 제48조②</small></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- 사업장 등록 (첫 가입) -->
+<section class="screen" id="screen-onboard" hidden>
+  <form class="auth-card" id="onboardForm">
+    <h2>사업장 등록</h2>
+    <p class="muted">처음 한 번만 입력하면 돼요. 상시 근로자 수에 따라 수당 계산이 달라져요.</p>
+    <label>사업장 이름 <input name="bizName" required placeholder="예) 하루카페"></label>
+    <label>상시 근로자 수
+      <select name="size">
+        <option value="under5">5인 미만</option>
+        <option value="over5">5인 이상</option>
+      </select>
+    </label>
+    <label>임금 지급일 (매월) <input name="payday" type="number" min="1" max="31" value="10" required></label>
+    <button class="primary big" type="submit">시작하기</button>
+  </form>
+</section>
+
+<!-- 직원 휴대폰 인증 -->
+<section class="screen" id="screen-staffLogin" hidden>
+  <form class="auth-card" id="staffLoginForm">
+    <h2>직원 본인 확인</h2>
+    <p class="muted">사장님이 등록한 휴대폰 번호로 인증해 주세요.</p>
+    <label>휴대폰 번호 <input name="phone" placeholder="010-0000-0000" required></label>
+    <button type="button" id="btnSendCode">인증번호 받기</button>
+    <label id="codeField" hidden>인증번호 <input name="code" inputmode="numeric" maxlength="6"></label>
+    <button class="primary big" type="submit" id="btnVerify" hidden>확인</button>
+    <p class="hint" id="demoPhones"></p>
+    <button type="button" class="link" data-screen="landing">← 처음으로</button>
+  </form>
+</section>
+
+<div id="app" hidden>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">하</span>
+    <div>
+      <strong>하루정산</strong>
+      <small>사장님 혼자 5분이면 끝나는 급여·근태·근로계약</small>
+    </div>
+  </div>
+  <div class="biz">
+    <span class="biz-name" id="bizName">하루카페 (데모)</span>
+    <span class="biz-badge" id="bizSizeBadge">5인 미만</span>
+    <button class="link" id="btnLogout">로그아웃</button>
+  </div>
+</header>
+
+<div class="layout">
+<nav class="tabs" id="tabs">
+  <button data-view="dashboard" class="active">대시보드</button>
+  <button data-view="employees">직원</button>
+  <button data-view="contracts">근로계약서</button>
+  <button data-view="attendance">출퇴근</button>
+  <button data-view="payroll">급여·명세서</button>
+  <button data-view="settings">설정</button>
+  <button data-view="staff">직원 화면</button>
+</nav>
+
+<main>
+  <!-- 대시보드 -->
+  <section class="view active" id="view-dashboard">
+    <h2>이번 달 한눈에 보기 <span class="muted" id="dashMonth"></span></h2>
+    <div class="cards">
+      <button class="card" data-goto="employees"><span class="label">직원 수</span><strong id="statEmployees">0</strong></button>
+      <button class="card" data-goto="payroll"><span class="label">예상 인건비 (세전)</span><strong id="statLabor">0원</strong></button>
+      <button class="card warn" data-goto="contracts"><span class="label">미서명 근로계약서</span><strong id="statContracts">0</strong></button>
+      <button class="card" data-goto="payroll"><span class="label">명세서 발송</span><strong id="statPayslips">0 / 0</strong></button>
+    </div>
+    <div class="dash-grid">
+      <div>
+        <div class="row-between todo-head">
+          <h3>할 일</h3>
+          <div class="todo-summary" id="todoSummary"></div>
+        </div>
+        <ul class="todo" id="todoList"></ul>
+      </div>
+      <aside class="dash-side">
+        <div class="panel">
+          <div class="row-between"><h3>오늘 출근 현황</h3><span class="muted" id="todayLabel"></span></div>
+          <ul class="docs" id="todayAttendance"></ul>
+        </div>
+        <div class="panel">
+          <h3>이번 달 일정</h3>
+          <ul class="docs" id="monthSchedule"></ul>
+        </div>
+      </aside>
+    </div>
+    <p class="hint">※ 프로토타입이라 데이터는 이 브라우저에만 저장돼요. 카톡 발송·서명은 화면 흐름만 보여 주는 가짜 동작이에요.</p>
+  </section>
+
+  <!-- 직원 -->
+  <section class="view" id="view-employees">
+    <div class="row-between">
+      <h2>직원 관리</h2>
+      <button class="primary" id="btnAddEmployee">+ 직원 추가</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>이름</th><th>형태</th><th>급여</th><th>주 근로</th><th>4대보험</th><th>입사일</th><th></th></tr></thead>
+        <tbody id="employeeRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 근로계약서 -->
+  <section class="view" id="view-contracts">
+    <h2>근로계약서</h2>
+    <p class="muted">직원을 고르면 표준근로계약서 항목이 자동으로 채워져요. 카톡으로 서명을 요청할 수 있어요.</p>
+    <div class="split">
+      <div class="panel">
+        <label>직원 선택
+          <select id="contractEmployee"></select>
+        </label>
+        <label>근무 장소 <input id="contractPlace" value="하루카페 본점"></label>
+        <label>업무 내용 <input id="contractDuty" value="음료 제조 및 매장 관리"></label>
+        <label>임금 지급일 <input id="contractPayday" type="number" min="1" max="31" value="10"></label>
+        <div class="btns">
+          <button class="primary" id="btnSendContract">카톡으로 서명 요청</button>
+          <button id="btnSignContract">(데모) 직원이 서명함</button>
+        </div>
+        <p class="status" id="contractStatus"></p>
+      </div>
+      <div class="panel paper" id="contractPreview"></div>
+    </div>
+  </section>
+
+  <!-- 출퇴근 -->
+  <section class="view" id="view-attendance">
+    <div class="row-between">
+      <h2>출퇴근 기록</h2>
+      <div class="btns">
+        <select id="attEmployee"></select>
+        <button class="primary" id="btnCheckIn">지금 출근</button>
+        <button id="btnCheckOut">지금 퇴근</button>
+      </div>
+    </div>
+    <form class="inline-form" id="attForm">
+      <input type="date" id="attDate" required>
+      <input type="time" id="attIn" value="09:00" required>
+      <input type="time" id="attOut" value="18:00" required>
+      <input type="number" id="attBreak" value="60" min="0" step="10" title="휴게(분)"> <span class="muted">분 휴게</span>
+      <button type="submit">기록 추가</button>
+    </form>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>날짜</th><th>직원</th><th>출근</th><th>퇴근</th><th>휴게</th><th>근로시간</th><th>연장</th><th>야간</th><th></th></tr></thead>
+        <tbody id="attRows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 급여 -->
+  <section class="view" id="view-payroll">
+    <div class="row-between">
+      <h2>급여 계산 · 명세서</h2>
+      <input type="month" id="payMonth">
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>직원</th><th>기본급</th><th>주휴수당</th><th>연장·야간</th><th>지급 합계</th><th>공제 합계</th><th>실지급액</th><th>명세서</th></tr></thead>
+        <tbody id="payRows"></tbody>
+      </table>
+    </div>
+    <p class="hint">※ 4대보험은 2026년 근로자 부담률(국민연금 4.75%, 건강 3.595%, 장기요양 건강보험료의 13.14%, 고용 0.9%) 기준. 소득세는 간이세액 근사치예요.</p>
+  </section>
+
+  <!-- 설정 -->
+  <section class="view" id="view-settings">
+    <h2>사업장 설정</h2>
+    <div class="panel narrow">
+      <label>사업장 이름 <input id="setBizName"></label>
+      <label>상시 근로자 수
+        <select id="setBizSize">
+          <option value="under5">5인 미만 (연장·야간 가산 미적용)</option>
+          <option value="over5">5인 이상 (연장·야간 50% 가산)</option>
+        </select>
+      </label>
+      <label>최저시급 (2026) <input id="setMinWage" type="number"></label>
+      <div class="btns">
+        <button class="primary" id="btnSaveSettings">저장</button>
+        <button class="danger" id="btnResetDemo">데모 데이터 초기화</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 직원 화면 (카톡 링크로 여는 모바일 화면) -->
+  <section class="view" id="view-staff">
+    <div class="row-between">
+      <h2>직원 화면</h2>
+      <label class="inline">미리보기 직원 <select id="staffEmployee"></select></label>
+    </div>
+    <div class="phone">
+      <div class="phone-head">
+        <small id="staffBiz"></small>
+        <strong id="staffHello"></strong>
+      </div>
+      <div class="m-card">
+        <div class="row-between"><strong>오늘 근무</strong><span id="staffToday" class="muted"></span></div>
+        <p class="m-status" id="staffStatus"></p>
+        <button class="primary big" id="btnStaffClock"></button>
+      </div>
+      <div class="m-card">
+        <strong>이번 주 근무</strong>
+        <ol class="week" id="staffWeek"></ol>
+        <div class="hours-bar"><span id="staffBarFill"></span><i class="tick" style="left:calc(40 / 52 * 100%)"></i></div>
+        <div class="row-between muted small"><span id="staffWeekTotal"></span><span>소정 40h · 상한 52h</span></div>
+      </div>
+      <div class="m-card">
+        <strong>내 서류</strong>
+        <ul class="docs">
+          <li><span>근로계약서</span><span id="staffContract"></span></li>
+          <li><span id="staffPayslipLabel"></span><span id="staffPayslip"></span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+</div>
+
+<!-- 직원 추가 모달 -->
+<dialog id="employeeDialog">
+  <form method="dialog" id="employeeForm">
+    <h3>직원 추가</h3>
+    <label>이름 <input name="name" required></label>
+    <label>휴대폰 <input name="phone" placeholder="010-0000-0000" required></label>
+    <label>고용 형태
+      <select name="type">
+        <option value="hourly">시급제 (알바·파트타임)</option>
+        <option value="monthly">월급제</option>
+      </select>
+    </label>
+    <label>시급 또는 월급 (원) <input name="wage" type="number" required></label>
+    <label>주 소정근로일 <input name="days" type="number" min="1" max="7" value="5"></label>
+    <label>하루 소정근로시간 <input name="hours" type="number" min="1" max="12" step="0.5" value="8"></label>
+    <label>입사일 <input name="joined" type="date" required></label>
+    <label class="check"><input name="insured" type="checkbox" checked> 4대보험 가입</label>
+    <div class="btns end">
+      <button value="cancel" formnovalidate>취소</button>
+      <button class="primary" value="ok">추가</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- 명세서 모달 -->
+<dialog id="payslipDialog">
+  <div class="paper" id="payslipBody"></div>
+  <div class="btns end">
+    <button id="btnClosePayslip">닫기</button>
+    <button class="primary" id="btnSendPayslip">카톡으로 명세서 보내기</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
