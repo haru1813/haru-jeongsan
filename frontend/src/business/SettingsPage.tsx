@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useToast } from "../common/Toast";
 import { useLoad } from "../common/useLoad";
 import { useLayout } from "../layout/OwnerLayout";
-import { getBusiness, resetDemo, updateBusiness } from "./businessApi";
+import { getBusiness, updateBusiness } from "./businessApi";
 import type { Business, BusinessSize } from "./types";
 
 export function SettingsPage() {
@@ -17,15 +17,13 @@ export function SettingsPage() {
 
   const save = async (e: FormEvent) => {
     e.preventDefault();
-    await updateBusiness({ ...form, name: form.name.trim() || "내 사업장" });
-    reloadBusiness();
-    toast("설정을 저장했어요.");
-  };
-
-  const reset = async () => {
-    if (!confirm("직원 · 출퇴근 · 발송 기록을 데모 데이터로 되돌릴까요?")) return;
-    await resetDemo();
-    toast("데모 데이터로 초기화했어요.");
+    try {
+      await updateBusiness({ name: form.name.trim(), size: form.size, payday: form.payday });
+      reloadBusiness();
+      toast("설정을 저장했어요.");
+    } catch (err) {
+      toast((err as Error).message);
+    }
   };
 
   return (
@@ -40,10 +38,10 @@ export function SettingsPage() {
           </select>
         </label>
         <label>임금 지급일 (매월) <input type="number" min={1} max={31} value={form.payday} onChange={(e) => setForm({ ...form, payday: Number(e.target.value) })} /></label>
-        <label>최저시급 (2026) <input type="number" value={form.minWage} onChange={(e) => setForm({ ...form, minWage: Number(e.target.value) })} /></label>
+        {/* 최저시급은 사장님이 바꾸는 값이 아니다 — 운영자가 해마다 고시 금액을 넣는다 */}
+        <label>올해 최저시급 <input value={form.minWage ? `${form.minWage.toLocaleString()}원` : "미등록"} readOnly /></label>
         <div className="btns">
           <button className="primary" type="submit">저장</button>
-          <button className="danger" type="button" onClick={reset}>데모 데이터 초기화</button>
         </div>
       </form>
     </section>

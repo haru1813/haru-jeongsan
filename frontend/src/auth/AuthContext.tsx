@@ -7,8 +7,8 @@ type AuthValue = {
   session: Session | null;
   ownerLogin: (loginId: string, password: string) => Promise<void>;
   ownerSignup: (input: authApi.SignupInput) => Promise<void>;
-  verifyStaffCode: (code: string) => Promise<void>;
-  logout: () => void;
+  verifyStaffCode: (phone: string, code: string) => Promise<void>;
+  logout: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -20,9 +20,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     ownerLogin: async (loginId, password) => setSession(await authApi.ownerLogin(loginId, password)),
     ownerSignup: async (input) => setSession(await authApi.ownerSignup(input)),
-    verifyStaffCode: async (code) => setSession(await authApi.verifyStaffCode(code)),
-    logout: () => {
-      authApi.logout();
+    verifyStaffCode: async (phone, code) => setSession(await authApi.verifyStaffCode(phone, code)),
+    logout: async () => {
+      await authApi.logout().catch(() => {});
       setSession(null);
     },
   };

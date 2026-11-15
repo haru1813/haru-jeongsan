@@ -62,6 +62,8 @@ public class StaffService {
 
         return new StaffHomeResponse(
                 business.getName(),
+                business.getSize(),
+                business.getPayday(),
                 me.getName(),
                 contractService.latestStatus(me.getId()),
                 todayRecord == null ? null : new StaffHomeResponse.Today(todayRecord.getClockIn(), todayRecord.getClockOut()),

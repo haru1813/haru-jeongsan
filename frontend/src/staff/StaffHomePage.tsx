@@ -2,7 +2,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { getBusiness } from "../business/businessApi";
 import { Dialog } from "../common/Dialog";
 import { dowOf, shortDate, today } from "../common/date";
 import { hours } from "../common/format";
@@ -19,25 +18,27 @@ export function StaffHomePage() {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const { data: home, error, reload } = useLoad(getMyHome);
-  const { data: business } = useLoad(getBusiness);
   const [payslip, setPayslip] = useState<PayrollRow | null>(null);
 
   if (error) return <p className="screen muted">{error}</p>;
   if (!home) return <p className="screen muted">불러오는 중…</p>;
 
-  const clockNow = async () => {
+  // 서버가 거절하면(이미 퇴근 · 서명할 계약서 없음 등) 문구를 토스트로
+  const run = (action: () => Promise<void>) => action().catch((e: Error) => toast(e.message));
+
+  const clockNow = () => run(async () => {
     const result = await clockMine();
     reload();
     toast(result === "IN" ? "출근을 기록했어요." : "퇴근을 기록했어요. 오늘도 수고했어요.");
-  };
+  });
 
-  const sign = async () => {
+  const sign = () => run(async () => {
     await signMyContract();
     reload();
-    toast("근로계약서에 서명했어요. 사본이 보관함에 저장됐어요. (데모)");
-  };
+    toast("근로계약서에 서명했어요.");
+  });
 
-  const openPayslip = async () => setPayslip(await getMyPayslip(home.payslip.month));
+  const openPayslip = () => run(async () => setPayslip(await getMyPayslip(home.payslip.month)));
 
   const weekHours = home.weekMinutes / 60;
   const barClass = weekHours > MAX_WEEK_HOURS ? "over" : weekHours > 40 ? "extra" : "";
@@ -50,7 +51,7 @@ export function StaffHomePage() {
             <small>{home.businessName}</small>
             <strong>{home.name}님, 안녕하세요</strong>
           </div>
-          <button className="link" onClick={() => { logout(); navigate("/"); }}>로그아웃</button>
+          <button className="link" onClick={async () => { await logout(); navigate("/"); }}>로그아웃</button>
         </div>
 
         <div className="m-card">
@@ -100,9 +101,9 @@ export function StaffHomePage() {
       </div>
 
       <Dialog open={!!payslip} onClose={() => setPayslip(null)}>
-        {payslip && business && (
+        {payslip && (
           <>
-            <PayslipView row={payslip} month={home.payslip.month} payday={business.payday} size={business.size} />
+            <PayslipView row={payslip} month={home.payslip.month} payday={home.payday} size={home.size} />
             <div className="btns end"><button onClick={() => setPayslip(null)}>닫기</button></div>
           </>
         )}

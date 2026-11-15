@@ -17,8 +17,12 @@ export function AddEmployeeDialog({ open, onClose, onSubmit }: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    await onSubmit({ ...form, name: form.name.trim(), phone: form.phone.trim() });
-    setForm(empty());
+    try {
+      await onSubmit({ ...form, name: form.name.trim(), phone: form.phone.trim() });
+      setForm(empty()); // 성공했을 때만 비운다 — 서버가 거절하면 고쳐서 다시 보내게
+    } catch {
+      // 문구는 onSubmit 쪽에서 이미 토스트로 보여줬다
+    }
   };
 
   return (
@@ -37,7 +41,7 @@ export function AddEmployeeDialog({ open, onClose, onSubmit }: Props) {
           <input type="number" value={form.wage || ""} onChange={(e) => set("wage", Number(e.target.value))} required />
         </label>
         <label>주 소정근로일 <input type="number" min={1} max={7} value={form.workDays} onChange={(e) => set("workDays", Number(e.target.value))} /></label>
-        <label>하루 소정근로시간 <input type="number" min={1} max={12} step={0.5} value={form.workHours} onChange={(e) => set("workHours", Number(e.target.value))} /></label>
+        <label>하루 소정근로시간 <input type="number" min={1} max={12} step={1} value={form.workHours} onChange={(e) => set("workHours", Number(e.target.value))} /></label>
         <label>입사일 <input type="date" value={form.joinedOn} onChange={(e) => set("joinedOn", e.target.value)} required /></label>
         <label className="check"><input type="checkbox" checked={form.insured} onChange={(e) => set("insured", e.target.checked)} /> 4대보험 가입</label>
         <div className="btns end">

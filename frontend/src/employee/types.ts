@@ -4,7 +4,7 @@ export type PayType = "HOURLY" | "MONTHLY";
 export type ContractStatus = "NONE" | "SENT" | "SIGNED";
 
 export type Employee = {
-  id: string;
+  id: number;
   name: string;
   phone: string;
   payType: PayType;

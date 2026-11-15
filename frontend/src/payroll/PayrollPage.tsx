@@ -13,16 +13,20 @@ export function PayrollPage() {
   const [month, setMonth] = useState(thisMonth());
   const { data: rows, reload } = useLoad(() => findPayroll(month), [month]);
   const { data: business } = useLoad(getBusiness);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
 
   const opened = rows?.find((r) => r.employee.id === openId);
 
   const send = async () => {
     if (!opened) return;
-    await sendPayslip(opened.employee.id, month);
-    setOpenId(null);
-    reload();
-    toast(`${opened.employee.name}님에게 ${month} 임금명세서를 카톡으로 보냈어요. (데모)`);
+    try {
+      await sendPayslip(opened.employee.id, month);
+      setOpenId(null);
+      reload();
+      toast(`${opened.employee.name}님에게 ${month} 임금명세서를 보냈어요. 직원 화면에서 볼 수 있어요.`);
+    } catch (err) {
+      toast((err as Error).message);
+    }
   };
 
   return (
@@ -61,7 +65,7 @@ export function PayrollPage() {
             <PayslipView row={opened} month={month} payday={business.payday} size={business.size} />
             <div className="btns end">
               <button onClick={() => setOpenId(null)}>닫기</button>
-              <button className="primary" onClick={send}>카톡으로 명세서 보내기</button>
+              {!opened.sent && <button className="primary" onClick={send}>명세서 보내기</button>}
             </div>
           </>
         )}

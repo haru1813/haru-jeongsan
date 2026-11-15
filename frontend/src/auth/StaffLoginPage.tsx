@@ -17,7 +17,7 @@ export function StaffLoginPage() {
     try {
       await sendStaffCode(phone);
       setCodeSent(true);
-      toast("(데모) 인증번호 123456 을 보냈어요.");
+      toast("인증번호를 보냈어요. 3분 안에 입력해 주세요.");
     } catch (e) {
       toast((e as Error).message);
     }
@@ -26,7 +26,7 @@ export function StaffLoginPage() {
   const verify = async (e: FormEvent) => {
     e.preventDefault();
     try {
-      await verifyStaffCode(code);
+      await verifyStaffCode(phone, code);
       toast("본인 확인이 끝났어요.");
       navigate("/me");
     } catch (err) {
@@ -51,8 +51,6 @@ export function StaffLoginPage() {
             <button className="primary big" type="submit">확인</button>
           </>
         )}
-        {/* 데모 전용 안내 — 실제 서비스에서는 직원 번호를 절대 보여주지 않는다 */}
-        <p className="hint">데모 번호: 010-1111-2222 · 010-3333-4444 · 010-5555-6666</p>
         <Link to="/" className="link">← 처음으로</Link>
       </form>
     </section>

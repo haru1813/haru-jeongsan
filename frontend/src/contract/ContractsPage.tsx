@@ -6,11 +6,11 @@ import { useToast } from "../common/Toast";
 import { useLoad } from "../common/useLoad";
 import { findEmployees } from "../employee/employeeApi";
 import type { Employee } from "../employee/types";
-import { requestSignature, simulateSigned } from "./contractApi";
+import { requestSignature } from "./contractApi";
 
 const STATUS_MESSAGE = {
   NONE: "아직 서명을 요청하지 않았어요.",
-  SENT: "카톡으로 서명 요청을 보냈어요. 서명을 기다리는 중이에요.",
+  SENT: "서명 요청을 보냈어요. 직원이 서명하기를 기다리는 중이에요.",
   SIGNED: "✅ 서명이 완료돼서 계약서가 보관됐어요. 근로자에게도 사본이 전달됐어요.",
 };
 
@@ -26,7 +26,7 @@ export function ContractsPage() {
   const toast = useToast();
   const { data: employees, reload } = useLoad(findEmployees);
   const { data: business } = useLoad(getBusiness);
-  const [selectedId, setSelectedId] = useState("");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
   const [place, setPlace] = useState("본점");
   const [duty, setDuty] = useState("매장 운영 및 고객 응대");
 
@@ -34,15 +34,14 @@ export function ContractsPage() {
   if (!employees || !business) return <p className="muted">불러오는 중…</p>;
 
   const send = async (e: Employee) => {
-    await requestSignature(e.id);
-    reload();
-    toast(`${e.name}님(${e.phone})에게 알림톡으로 서명 링크를 보냈어요. (데모)`);
-  };
-
-  const signed = async (e: Employee) => {
-    await simulateSigned(e.id);
-    reload();
-    toast(`${e.name}님이 서명했어요. 계약서 사본이 자동으로 전달됐어요. (데모)`);
+    try {
+      await requestSignature(e.id);
+      reload();
+      // 알림톡은 아직 연결 전 — 직원이 "직원으로 시작하기"로 들어가면 서명할 수 있다
+      toast(`${e.name}님에게 서명을 요청했어요. 직원 화면에서 서명할 수 있어요.`);
+    } catch (err) {
+      toast((err as Error).message);
+    }
   };
 
   return (
@@ -53,15 +52,14 @@ export function ContractsPage() {
         <div className="split">
           <div className="panel">
             <label>직원 선택
-              <select value={employee.id} onChange={(e) => setSelectedId(e.target.value)}>
+              <select value={employee.id} onChange={(e) => setSelectedId(Number(e.target.value))}>
                 {employees.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
               </select>
             </label>
             <label>근무 장소 <input value={place} onChange={(e) => setPlace(e.target.value)} /></label>
             <label>업무 내용 <input value={duty} onChange={(e) => setDuty(e.target.value)} /></label>
             <div className="btns">
-              <button className="primary" onClick={() => send(employee)}>카톡으로 서명 요청</button>
-              <button onClick={() => signed(employee)}>(데모) 직원이 서명함</button>
+              <button className="primary" onClick={() => send(employee)} disabled={employee.contractStatus === "SIGNED"}>서명 요청</button>
             </div>
             <p className="status">{STATUS_MESSAGE[employee.contractStatus]}</p>
           </div>

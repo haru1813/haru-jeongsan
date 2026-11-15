@@ -1,29 +1,17 @@
-import { commit, db, delay, resetDb, respond } from "../mock/mockDb";
+import { http, post } from "../api/http";
 import type { Business, BusinessInput } from "./types";
 
-const MIN_WAGE_2026 = 10_320;
-
+/** 등록 전이면 서버가 204 를 준다 → null */
 export async function getBusiness(): Promise<Business | null> {
-  await delay();
-  return respond(db.business);
+  return (await http<Business | undefined>("/api/owner/business")) ?? null;
 }
 
-export async function registerBusiness(input: BusinessInput): Promise<Business> {
-  await delay();
-  db.business = { ...input, minWage: MIN_WAGE_2026 };
-  commit();
-  return respond(db.business);
+/** 처음 등록, 또는 반려된 뒤 다시 신청 — 등록하면 운영자 승인 대기(PENDING) */
+export function registerBusiness(input: BusinessInput): Promise<Business> {
+  return post<Business>("/api/owner/business", input);
 }
 
-export async function updateBusiness(input: Business): Promise<Business> {
-  await delay();
-  db.business = { ...input };
-  commit();
-  return respond(db.business);
-}
-
-/** 데모 데이터 초기화 (사업장 정보는 남긴다) */
-export async function resetDemo(): Promise<void> {
-  await delay();
-  resetDb();
+/** 승인된 뒤에만 바꿀 수 있다 */
+export function updateBusiness(input: BusinessInput): Promise<Business> {
+  return http<Business>("/api/owner/business", { method: "PUT", body: JSON.stringify(input) });
 }

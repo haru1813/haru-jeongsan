@@ -11,16 +11,17 @@ export function AttendancePage() {
   const toast = useToast();
   const { data: employees } = useLoad(findEmployees);
   const { data: records, reload } = useLoad(findAttendance);
-  const [employeeId, setEmployeeId] = useState("");
+  const [employeeId, setEmployeeId] = useState<number | null>(null);
   const [date, setDate] = useState(today());
   const [clockIn, setClockIn] = useState("09:00");
   const [clockOut, setClockOut] = useState("18:00");
   const [breakMinutes, setBreakMinutes] = useState(60);
 
-  const selectedId = employeeId || employees?.[0]?.id || "";
+  const selectedId = employeeId ?? employees?.[0]?.id;
   const names = Object.fromEntries((employees ?? []).map((e) => [e.id, e.name]));
 
   const clockNow = async () => {
+    if (!selectedId) return;
     try {
       const result = await clock(selectedId);
       reload();
@@ -32,14 +33,23 @@ export function AttendancePage() {
 
   const add = async (e: FormEvent) => {
     e.preventDefault();
-    await addAttendance({ employeeId: selectedId, date, clockIn, clockOut, breakMinutes });
-    reload();
-    toast("출퇴근 기록을 추가했어요.");
+    if (!selectedId) return;
+    try {
+      await addAttendance({ employeeId: selectedId, date, clockIn, clockOut, breakMinutes });
+      reload();
+      toast("출퇴근 기록을 추가했어요.");
+    } catch (err) {
+      toast((err as Error).message);
+    }
   };
 
-  const remove = async (id: string) => {
-    await removeAttendance(id);
-    reload();
+  const remove = async (id: number) => {
+    try {
+      await removeAttendance(id);
+      reload();
+    } catch (err) {
+      toast((err as Error).message);
+    }
   };
 
   return (
@@ -47,7 +57,7 @@ export function AttendancePage() {
       <div className="row-between">
         <h2>출퇴근 기록</h2>
         <div className="btns">
-          <select value={selectedId} onChange={(e) => setEmployeeId(e.target.value)}>
+          <select value={selectedId} onChange={(e) => setEmployeeId(Number(e.target.value))}>
             {employees?.map((e) => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select>
           <button className="primary" onClick={clockNow}>지금 출근 / 퇴근</button>

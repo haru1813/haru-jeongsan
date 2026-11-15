@@ -1,6 +1,6 @@
 export type AttendanceRecord = {
-  id: string;
-  employeeId: string;
+  id: number;
+  employeeId: number;
   date: string;
   clockIn: string;          // "09:00"
   clockOut: string | null;  // null = 아직 근무 중

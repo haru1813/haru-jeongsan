@@ -1,8 +1,6 @@
 /**
- * 로그인한 사람.
- *   ★직원 세션에는 employeeId 가 들어 있다★ — 직원 화면의 API 는 이 값만 믿고,
- *   화면이 넘겨주는 직원 ID 는 받지 않는다. (주소의 ID 만 바꿔 남의 명세서를 보는 IDOR 를 막는 자리)
+ * 로그인한 사람 — 화면 분기(사장님 화면 / 직원 화면)에만 쓴다.
+ *   ★직원 ID 는 화면이 들고 있지 않는다★ — 스프링이 토큰에서 꺼낸다.
+ *   화면이 ID 를 넘기는 구조면, 요청의 ID 만 바꿔서 동료 명세서를 볼 수 있다 (IDOR).
  */
-export type Session =
-  | { role: "OWNER" }
-  | { role: "STAFF"; employeeId: string };
+export type Session = { role: "OWNER" } | { role: "STAFF" };

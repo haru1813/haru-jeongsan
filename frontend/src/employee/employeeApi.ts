@@ -1,23 +1,15 @@
-import { commit, db, delay, respond, uid } from "../mock/mockDb";
+import { http, post } from "../api/http";
 import type { Employee, NewEmployee } from "./types";
 
-export async function findEmployees(): Promise<Employee[]> {
-  await delay();
-  return respond(db.employees);
+export function findEmployees(): Promise<Employee[]> {
+  return http<Employee[]>("/api/owner/employees");
 }
 
-export async function addEmployee(input: NewEmployee): Promise<Employee> {
-  await delay();
-  const employee: Employee = { ...input, id: uid(), contractStatus: "NONE" };
-  db.employees = [...db.employees, employee];
-  commit();
-  return respond(employee);
+export function addEmployee(input: NewEmployee): Promise<Employee> {
+  return post<Employee>("/api/owner/employees", input);
 }
 
-/** 직원을 지우면 출퇴근 기록도 같이 지운다 */
-export async function removeEmployee(id: string): Promise<void> {
-  await delay();
-  db.employees = db.employees.filter((e) => e.id !== id);
-  db.attendance = db.attendance.filter((r) => r.employeeId !== id);
-  commit();
+/** 출퇴근 기록도 같이 지운다. 명세서 · 계약서가 있으면 3년 보존 의무라 서버가 거절(409)한다 */
+export function removeEmployee(id: number): Promise<void> {
+  return http<void>(`/api/owner/employees/${id}`, { method: "DELETE" });
 }
