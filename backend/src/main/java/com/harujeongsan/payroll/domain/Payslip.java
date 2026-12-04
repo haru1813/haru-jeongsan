@@ -7,6 +7,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -73,7 +74,10 @@ public class Payslip {
     @Column(name = "viewed_at")
     private LocalDateTime viewedAt;
 
-    /** 알림톡 링크에 넣을 추측 불가 토큰 (링크 열람 API 는 다음 단계) */
+    /**
+     * 명세서 링크 토큰의 SHA-256 — ★원문 토큰은 문자로만 나가고 DB 에는 없다★
+     * DB 가 털려도 이 값으로는 링크를 만들 수 없다 (refresh token 과 같은 방식)
+     */
     @Column(name = "link_token", nullable = false, columnDefinition = "CHAR(64)")
     private String linkToken;
 
@@ -81,7 +85,7 @@ public class Payslip {
     private LocalDateTime linkExpiresAt;
 
     public Payslip(Long businessId, Long employeeId, String payMonth, Payroll p,
-                   LocalDateTime now, String linkToken, LocalDateTime linkExpiresAt) {
+                   LocalDateTime now, String linkTokenHash, LocalDateTime linkExpiresAt) {
         this.businessId = businessId;
         this.employeeId = employeeId;
         this.payMonth = payMonth;
@@ -100,16 +104,34 @@ public class Payslip {
         this.localTax = p.localTax();
         this.deductions = p.deductions();
         this.net = p.net();
-        this.sentAt = now;
-        this.linkToken = linkToken;
+        this.sentAt = toSeconds(now);
+        this.linkToken = linkTokenHash;
         this.linkExpiresAt = linkExpiresAt;
+    }
+
+    /** 다시 보내기 — 새 토큰으로 바꾼다. ★예전 링크는 이 순간 죽는다★ (잘못 보낸 링크 회수 효과) */
+    public void reissueLink(String linkTokenHash, LocalDateTime linkExpiresAt) {
+        this.linkToken = linkTokenHash;
+        this.linkExpiresAt = linkExpiresAt;
+    }
+
+    public boolean isLinkExpired(LocalDateTime now) {
+        return now.isAfter(linkExpiresAt);
     }
 
     /** 처음 열었을 때만 기록 — 두 번째부터는 그대로 */
     public void markViewed(LocalDateTime now) {
         if (viewedAt == null) {
-            viewedAt = now;
+            viewedAt = toSeconds(now);
         }
+    }
+
+    /**
+     * DB 칸(DATETIME)은 초 단위라 밀리초를 버린다.
+     * 안 자르면 처음 응답엔 "10:23:45.123", 다음 조회엔 "10:23:45" 로 같은 기록이 다르게 보인다.
+     */
+    private static LocalDateTime toSeconds(LocalDateTime t) {
+        return t.truncatedTo(ChronoUnit.SECONDS);
     }
 
     /** 저장된 금액으로 Payroll 을 다시 만든다. days·hourlyRate 는 금액이 아니라 지금 값으로 채운다 */

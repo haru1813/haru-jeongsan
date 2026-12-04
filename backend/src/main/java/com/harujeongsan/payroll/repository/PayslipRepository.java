@@ -12,4 +12,7 @@ public interface PayslipRepository extends JpaRepository<Payslip, Long> {
     List<Payslip> findByBusinessIdAndPayMonth(Long businessId, String payMonth);
 
     boolean existsByEmployeeId(Long employeeId);
+
+    /** 링크 열람 — 받은 토큰을 해시해서 찾는다 */
+    Optional<Payslip> findByLinkToken(String linkTokenHash);
 }

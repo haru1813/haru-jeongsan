@@ -37,6 +37,7 @@ public class PayrollService {
     private final PayslipRepository payslipRepository;
     private final EmployeeService employeeService;
     private final AttendanceService attendanceService;
+    private final PayslipNotifier payslipNotifier;
 
     /** 사장님 급여 화면 — 직원 전원의 그 달 급여 */
     public List<PayrollRowResponse> rows(Business business, String month) {
@@ -64,9 +65,27 @@ public class PayrollService {
         }
         Payroll payroll = calculate(employee, business.getSize(), ym);
         LocalDateTime now = LocalDateTime.now();
+        String token = SecureTokens.randomHex64();
         payslipRepository.save(new Payslip(business.getId(), employee.getId(), ym.toString(), payroll,
-                now, SecureTokens.randomHex64(), now.plusDays(LINK_VALID_DAYS)));
-        log.info("[알림톡 흉내] {} 임금명세서 발송 → 직원 {}", ym, employee.getId());
+                now, SecureTokens.sha256Hex(token), now.plusDays(LINK_VALID_DAYS)));
+        payslipNotifier.send(business, employee, ym, token);
+        log.info("{} 임금명세서 발송 → 직원 {}", ym, employee.getId());
+    }
+
+    /**
+     * 링크 다시 보내기 — 기간이 지났거나 직원이 문자를 지웠을 때.
+     * 금액은 그대로(이미 교부한 명세서), 링크 토큰만 새로 만들고 예전 링크는 못 쓰게 된다.
+     */
+    @Transactional
+    public void resend(Business business, Long employeeId, String month) {
+        YearMonth ym = parseMonth(month);
+        Employee employee = employeeService.getOwned(business.getId(), employeeId);
+        Payslip payslip = payslipRepository.findByEmployeeIdAndPayMonth(employee.getId(), ym.toString())
+                .orElseThrow(() -> new BusinessException(HttpStatus.NOT_FOUND, "아직 보내지 않은 명세서예요"));
+        String token = SecureTokens.randomHex64();
+        payslip.reissueLink(SecureTokens.sha256Hex(token), LocalDateTime.now().plusDays(LINK_VALID_DAYS));
+        payslipNotifier.send(business, employee, ym, token);
+        log.info("{} 임금명세서 링크 재발송 → 직원 {}", ym, employee.getId());
     }
 
     /** 직원 본인 명세서 — 보낸 것만 볼 수 있고, 처음 열면 열람 시각을 남긴다 */
@@ -92,13 +111,16 @@ public class PayrollService {
         return payslipRepository.existsByEmployeeId(employeeId);
     }
 
-    private PayrollRowResponse row(EmployeeResponse response, Employee employee, BusinessSize size,
-                                   YearMonth month, Payslip payslip) {
+    /** 같은 패키지의 PayslipLinkService 도 쓴다 (링크 열람 화면) */
+    PayrollRowResponse row(EmployeeResponse response, Employee employee, BusinessSize size,
+                           YearMonth month, Payslip payslip) {
         List<Attendance> records = attendanceService.monthOf(employee.getId(), month);
         if (payslip == null) {
-            return new PayrollRowResponse(response, PayrollCalculator.calculate(employee, records, size), false);
+            return new PayrollRowResponse(response, PayrollCalculator.calculate(employee, records, size),
+                    false, null, null);
         }
-        return new PayrollRowResponse(response, payslip.toPayroll(records.size(), employee.hourlyRate()), true);
+        return new PayrollRowResponse(response, payslip.toPayroll(records.size(), employee.hourlyRate()),
+                true, payslip.getSentAt(), payslip.getViewedAt());
     }
 
     /** "2026-11" 만 받는다 */

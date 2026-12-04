@@ -1,3 +1,4 @@
+import type { BusinessSize } from "../business/types";
 import type { Employee } from "../employee/types";
 
 /** 한 직원의 한 달 급여 계산 결과 */
@@ -27,5 +28,16 @@ export type Payroll = {
 export type PayrollRow = {
   employee: Employee;
   payroll: Payroll;
-  sent: boolean;   // 이번 달 명세서 발송 여부
+  sent: boolean;            // 이번 달 명세서 발송 여부
+  sentAt: string | null;    // 보낸 시각 (교부 증빙)
+  viewedAt: string | null;  // 직원이 처음 연 시각 — null 이면 아직 안 열어봄
+};
+
+/** 문자 링크로 연 명세서 — 로그인 없이 보는 화면이라 명세서에 필요한 것만 온다 */
+export type PublicPayslip = {
+  businessName: string;
+  payday: number;
+  size: BusinessSize;
+  month: string;
+  row: PayrollRow;
 };

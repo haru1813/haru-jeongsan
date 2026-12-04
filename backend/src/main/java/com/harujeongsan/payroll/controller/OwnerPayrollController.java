@@ -38,4 +38,12 @@ public class OwnerPayrollController {
         payrollService.send(business, employeeId, month);
         return ResponseEntity.noContent().build();
     }
+
+    /** POST /api/owner/payroll/3/resend?month=2026-11 — 링크만 새로 (금액은 그대로) */
+    @PostMapping("/{employeeId}/resend")
+    public ResponseEntity<Void> resend(@AuthenticationPrincipal LoginUser user,
+                                       @PathVariable Long employeeId, @RequestParam String month) {
+        payrollService.resend(businessService.approvedOf(user.id()), employeeId, month);
+        return ResponseEntity.noContent().build();
+    }
 }

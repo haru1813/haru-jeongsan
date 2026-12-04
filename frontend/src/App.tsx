@@ -6,6 +6,7 @@
 //   /staff-login 직원 본인 확인
 //   /app/*       사장님 화면 (사장님만)
 //   /me          직원 화면 (직원만)
+//   /p/:token    문자 링크로 여는 임금명세서 (로그인 없음 — 토큰이 열쇠)
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AttendancePage } from "./attendance/AttendancePage";
@@ -23,6 +24,7 @@ import { EmployeesPage } from "./employee/EmployeesPage";
 import { LandingPage } from "./landing/LandingPage";
 import { OwnerLayout } from "./layout/OwnerLayout";
 import { PayrollPage } from "./payroll/PayrollPage";
+import { PublicPayslipPage } from "./payroll/PublicPayslipPage";
 import { StaffHomePage } from "./staff/StaffHomePage";
 
 /**
@@ -65,6 +67,7 @@ export default function App() {
               <Route path="settings" element={<SettingsPage />} />
             </Route>
             <Route path="/me" element={<RequireRole role="STAFF"><StaffHomePage /></RequireRole>} />
+            <Route path="/p/:token" element={<PublicPayslipPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ToastProvider>
