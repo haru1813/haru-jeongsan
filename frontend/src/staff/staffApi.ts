@@ -3,6 +3,7 @@
 //   화면이 ID 를 넘기는 구조면, 요청의 ID 만 바꿔서 동료 급여를 볼 수 있다 (IDOR).
 import { http, post } from "../api/http";
 import type { BusinessSize } from "../business/types";
+import type { Contract } from "../contract/types";
 import type { ContractStatus } from "../employee/types";
 import type { PayrollRow } from "../payroll/types";
 
@@ -26,8 +27,14 @@ export async function clockMine(): Promise<"IN" | "OUT"> {
   return (await post<{ result: "IN" | "OUT" }>("/api/staff/clock")).result;
 }
 
-export async function signMyContract(): Promise<void> {
-  await post("/api/staff/contract/sign");
+/** 내 최근 계약서 — 열면 서버가 열람 시각을 남긴다 */
+export function getMyContract(): Promise<Contract> {
+  return http<Contract>("/api/staff/contract");
+}
+
+/** 서명 = 이름 직접 입력 + 동의 (문자 링크 서명과 같은 규칙) */
+export async function signMyContract(signedName: string, agreed: boolean): Promise<void> {
+  await post("/api/staff/contract/sign", { signedName, agreed });
 }
 
 /** 발송된 명세서만 볼 수 있다 (아니면 서버가 404) */

@@ -38,7 +38,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()                              // 로그인·refresh·로그아웃
                         .requestMatchers(HttpMethod.POST, "/api/admin/auth/login").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()            // 문자 링크(명세서) — 토큰이 열쇠
+                        .requestMatchers(HttpMethod.GET, "/api/public/**").permitAll()            // 문자 링크(명세서·계약서) — 토큰이 열쇠
+                        .requestMatchers(HttpMethod.POST, "/api/public/contracts/*/sign").permitAll() // 링크로 서명 — 쓰기는 이 주소 하나만
                         .requestMatchers("/api/admin/**").hasRole(Role.ADMIN.name())
                         .requestMatchers("/api/owner/**").hasRole(Role.OWNER.name())
                         .requestMatchers("/api/staff/**").hasRole(Role.STAFF.name())

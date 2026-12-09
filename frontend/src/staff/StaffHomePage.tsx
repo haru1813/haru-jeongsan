@@ -9,7 +9,10 @@ import { useToast } from "../common/Toast";
 import { useLoad } from "../common/useLoad";
 import { PayslipView } from "../payroll/PayslipView";
 import type { PayrollRow } from "../payroll/types";
-import { clockMine, getMyHome, getMyPayslip, signMyContract } from "./staffApi";
+import { ContractSignForm } from "../contract/ContractSignForm";
+import { ContractView } from "../contract/ContractView";
+import type { Contract } from "../contract/types";
+import { clockMine, getMyContract, getMyHome, getMyPayslip, signMyContract } from "./staffApi";
 
 const MAX_WEEK_HOURS = 52;
 
@@ -19,6 +22,7 @@ export function StaffHomePage() {
   const { logout } = useAuth();
   const { data: home, error, reload } = useLoad(getMyHome);
   const [payslip, setPayslip] = useState<PayrollRow | null>(null);
+  const [contract, setContract] = useState<Contract | null>(null);
 
   if (error) return <p className="screen muted">{error}</p>;
   if (!home) return <p className="screen muted">불러오는 중…</p>;
@@ -32,8 +36,11 @@ export function StaffHomePage() {
     toast(result === "IN" ? "출근을 기록했어요." : "퇴근을 기록했어요. 오늘도 수고했어요.");
   });
 
-  const sign = () => run(async () => {
-    await signMyContract();
+  const openContract = () => run(async () => setContract(await getMyContract()));
+
+  const sign = (signedName: string, agreed: boolean) => run(async () => {
+    await signMyContract(signedName, agreed);
+    setContract(await getMyContract()); // 서명 칸이 서명 완료본으로 바뀐다
     reload();
     toast("근로계약서에 서명했어요.");
   });
@@ -88,8 +95,8 @@ export function StaffHomePage() {
           <ul className="docs">
             <li>
               <span>근로계약서</span>
-              {home.contractStatus === "SIGNED" ? <span className="pill ok">서명 완료</span>
-                : home.contractStatus === "SENT" ? <button className="link" onClick={sign}>서명하기</button>
+              {home.contractStatus === "SIGNED" ? <button className="link" onClick={openContract}>보기</button>
+                : home.contractStatus === "SENT" ? <button className="link" onClick={openContract}>확인하고 서명하기</button>
                 : <span className="pill warn">작성 전</span>}
             </li>
             <li>
@@ -99,6 +106,21 @@ export function StaffHomePage() {
           </ul>
         </div>
       </div>
+
+      <Dialog open={!!contract} onClose={() => setContract(null)}>
+        {contract && (contract.terms ? (
+          <>
+            <ContractView terms={contract.terms} signature={contract} />
+            {contract.status === "SENT" && <ContractSignForm onSign={sign} />}
+            <div className="btns end"><button onClick={() => setContract(null)}>닫기</button></div>
+          </>
+        ) : (
+          <>
+            <p className="muted">내용이 없는 예전 계약서예요. 사장님께 다시 보내달라고 해주세요.</p>
+            <div className="btns end"><button onClick={() => setContract(null)}>닫기</button></div>
+          </>
+        ))}
+      </Dialog>
 
       <Dialog open={!!payslip} onClose={() => setPayslip(null)}>
         {payslip && (

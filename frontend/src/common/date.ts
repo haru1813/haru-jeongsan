@@ -33,3 +33,6 @@ export const dowOf = (s: string) => DOW[(parseDate(s).getDay() + 6) % 7];
 
 /** "11/04" 처럼 짧게 */
 export const shortDate = (s: string) => `${s.slice(5, 7)}/${s.slice(8, 10)}`;
+
+/** 서버 시각 "2026-12-09T14:15:30" → "2026-12-09 14:15" */
+export const dateTime = (iso: string) => `${iso.slice(0, 10)} ${iso.slice(11, 16)}`;

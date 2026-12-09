@@ -10,4 +10,7 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
     Optional<Contract> findFirstByEmployeeIdOrderByIdDesc(Long employeeId);
 
     boolean existsByEmployeeId(Long employeeId);
+
+    /** 문자 링크로 열기 — 인자는 원문 토큰이 아니라 그 해시 */
+    Optional<Contract> findByLinkToken(String linkTokenHash);
 }

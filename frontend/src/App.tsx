@@ -7,6 +7,7 @@
 //   /app/*       사장님 화면 (사장님만)
 //   /me          직원 화면 (직원만)
 //   /p/:token    문자 링크로 여는 임금명세서 (로그인 없음 — 토큰이 열쇠)
+//   /c/:token    문자 링크로 여는 근로계약서 · 서명 (로그인 없음)
 import type { ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AttendancePage } from "./attendance/AttendancePage";
@@ -19,6 +20,7 @@ import type { Session } from "./auth/types";
 import { SettingsPage } from "./business/SettingsPage";
 import { ToastProvider } from "./common/Toast";
 import { ContractsPage } from "./contract/ContractsPage";
+import { PublicContractPage } from "./contract/PublicContractPage";
 import { DashboardPage } from "./dashboard/DashboardPage";
 import { EmployeesPage } from "./employee/EmployeesPage";
 import { LandingPage } from "./landing/LandingPage";
@@ -68,6 +70,7 @@ export default function App() {
             </Route>
             <Route path="/me" element={<RequireRole role="STAFF"><StaffHomePage /></RequireRole>} />
             <Route path="/p/:token" element={<PublicPayslipPage />} />
+            <Route path="/c/:token" element={<PublicContractPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </ToastProvider>

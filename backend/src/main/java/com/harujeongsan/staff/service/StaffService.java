@@ -5,6 +5,8 @@ import com.harujeongsan.attendance.service.AttendanceService;
 import com.harujeongsan.business.domain.Business;
 import com.harujeongsan.business.service.BusinessService;
 import com.harujeongsan.contract.domain.ContractStatus;
+import com.harujeongsan.contract.dto.ContractResponse;
+import com.harujeongsan.contract.dto.ContractSignRequest;
 import com.harujeongsan.contract.service.ContractService;
 import com.harujeongsan.employee.domain.Employee;
 import com.harujeongsan.employee.dto.EmployeeResponse;
@@ -77,9 +79,15 @@ public class StaffService {
         return attendanceService.clock(employeeService.get(myId));
     }
 
+    /** 내 최근 계약서 — 열면 열람 시각이 남는다 */
     @Transactional
-    public void signContract(Long myId) {
-        contractService.signLatest(employeeService.get(myId).getId());
+    public ContractResponse contract(Long myId) {
+        return contractService.openMine(employeeService.get(myId).getId());
+    }
+
+    @Transactional
+    public void signContract(Long myId, ContractSignRequest request, String ip, String userAgent) {
+        contractService.signMine(employeeService.get(myId), request, ip, userAgent);
     }
 
     @Transactional

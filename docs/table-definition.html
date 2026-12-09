@@ -135,9 +135,18 @@ min_wage (연도별, 독립)      phone_verification (직원 로그인 인증번
 <tr><td>business_id</td><td>BIGINT</td><td>N</td><td>FK → business.id</td><td></td><td></td></tr>
 <tr><td>employee_id</td><td>BIGINT</td><td>N</td><td>FK → employee.id</td><td></td><td></td></tr>
 <tr><td>status</td><td>VARCHAR(10)</td><td>N</td><td></td><td><code>SENT</code> / <code>SIGNED</code></td><td>Employee.contractStatus</td></tr>
-<tr><td>sent_at</td><td>DATETIME</td><td>N</td><td></td><td>서명 요청 시각</td><td></td></tr>
-<tr><td>signed_at</td><td>DATETIME</td><td>Y</td><td></td><td>서명 완료 시각</td><td></td></tr>
+<tr><td>terms</td><td>TEXT</td><td>Y</td><td></td><td>보낸 순간의 계약 내용 (ContractTerms JSON) — 서명은 이 문자열에 한다 (V8)</td><td>Contract.terms</td></tr>
+<tr><td>terms_hash</td><td>CHAR(64)</td><td>Y</td><td></td><td>terms 의 SHA-256 — 열람·서명 때마다 다시 계산해 비교</td><td>Contract.termsHash</td></tr>
+<tr><td>sent_at</td><td>DATETIME</td><td>N</td><td></td><td>서명 요청 시각 (서명 전에 고쳐 보내면 갱신)</td><td>Contract.sentAt</td></tr>
+<tr><td>signed_at</td><td>DATETIME</td><td>Y</td><td></td><td>서명 완료 시각</td><td>Contract.signedAt</td></tr>
+<tr><td>link_token</td><td>CHAR(64)</td><td>Y</td><td>UNIQUE</td><td>문자 링크 토큰의 SHA-256 (원문은 문자에만)</td><td></td></tr>
+<tr><td>link_expires_at</td><td>DATETIME</td><td>Y</td><td></td><td>링크 만료 (발송 + 30일)</td><td></td></tr>
+<tr><td>viewed_at</td><td>DATETIME</td><td>Y</td><td></td><td>직원 첫 열람 시각</td><td>Contract.viewedAt</td></tr>
+<tr><td>signed_name</td><td>VARCHAR(50)</td><td>Y</td><td></td><td>직원이 직접 입력한 서명 이름 (근로자 이름과 같아야 함)</td><td>Contract.signedName</td></tr>
+<tr><td>signed_ip</td><td>VARCHAR(45)</td><td>Y</td><td></td><td>서명 접속 IP — 분쟁 증빙용, 화면에 안 보냄</td><td></td></tr>
+<tr><td>signed_user_agent</td><td>VARCHAR(255)</td><td>Y</td><td></td><td>서명 브라우저 — 분쟁 증빙용, 화면에 안 보냄</td><td></td></tr>
 </table>
+<p>서명 전에 고쳐 보내면 같은 행을 고쳐 쓰고(옛 링크 무효), 서명 후 바뀌면 새 행(변경 계약서)을 만든다. 서명한 행은 고치지 않는다. V8 이전 행은 내용이 없어 terms 등이 NULL 이다.</p>
 
 <h2>8. phone_verification — 직원 휴대폰 인증번호</h2>
 <table>
