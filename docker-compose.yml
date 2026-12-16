@@ -36,6 +36,8 @@ services:
       ADMIN_INITIAL_PASSWORD: ${ADMIN_INITIAL_PASSWORD:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:5500}
+      # demo = 공개 시연 사이트 (가입·문자 인증 닫힘, 매일 새벽 데이터 초기화)
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-}
       TZ: Asia/Seoul
     ports:
       - "5502:8080"
@@ -45,7 +47,10 @@ services:
     restart: unless-stopped
 
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        VITE_DEMO: ${VITE_DEMO:-false}
     container_name: harujeongsan-frontend
     ports:
       - "5500:80"

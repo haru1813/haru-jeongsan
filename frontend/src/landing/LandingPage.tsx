@@ -1,8 +1,22 @@
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+import { DEMO_ACCOUNT } from "../common/demo";
+import { useToast } from "../common/Toast";
 import { TodoItem } from "../dashboard/TodoItem";
 
 export function LandingPage() {
   const navigate = useNavigate();
+  const { demoStaffLogin } = useAuth();
+  const toast = useToast();
+
+  const enterAsStaff = async () => {
+    try {
+      await demoStaffLogin();
+      navigate("/me");
+    } catch (e) {
+      toast((e as Error).message);
+    }
+  };
 
   return (
     <section className="screen">
@@ -12,11 +26,20 @@ export function LandingPage() {
           <h1>사장님이 법을 어기기 전에,<br />먼저 알려드려요</h1>
           <p>근로계약서 · 출퇴근 · 임금명세서를 5분 만에.<br />최저임금, 4대보험, 서면 교부 의무까지 자동으로 챙겨요.</p>
           <div className="landing-btns">
-            <button className="primary big" onClick={() => navigate("/signup")}>무료로 시작하기</button>
-            <button onClick={() => navigate("/login")}>사장님 로그인</button>
-            <button className="ghost" onClick={() => navigate("/staff-login")}>
-              직원이신가요? 카톡으로 받은 링크로 들어가기
-            </button>
+            {DEMO_ACCOUNT ? (
+              <>
+                <button className="primary big" onClick={() => navigate("/login")}>사장님으로 둘러보기</button>
+                <button onClick={enterAsStaff}>직원으로 둘러보기</button>
+              </>
+            ) : (
+              <>
+                <button className="primary big" onClick={() => navigate("/signup")}>무료로 시작하기</button>
+                <button onClick={() => navigate("/login")}>사장님 로그인</button>
+                <button className="ghost" onClick={() => navigate("/staff-login")}>
+                  직원이신가요? 카톡으로 받은 링크로 들어가기
+                </button>
+              </>
+            )}
           </div>
         </div>
         <ul className="todo landing-preview" aria-hidden="true">

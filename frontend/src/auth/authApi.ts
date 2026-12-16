@@ -41,6 +41,12 @@ export async function verifyStaffCode(phone: string, code: string): Promise<Sess
   return start(res.accessToken, { role: "STAFF" });
 }
 
+/** 시연 사이트 전용 — 인증번호 없이 시연 직원으로 들어간다 (demo 프로필이 아니면 서버에 이 주소가 없다) */
+export async function demoStaffLogin(): Promise<Session> {
+  const res = await post<{ accessToken: string }>("/api/auth/staff/demo");
+  return start(res.accessToken, { role: "STAFF" });
+}
+
 /** 서버의 refresh token 도 지운다 — 실패해도 화면은 로그아웃 */
 export async function logout(): Promise<void> {
   try {
